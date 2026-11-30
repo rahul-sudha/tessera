@@ -8,6 +8,13 @@ All notable changes to Tessera are listed here. Versions follow [Semantic Versio
 
 The version shown in the app comes from `package.json`.
 
+## 1.1.0
+
+- About window: the rings background slowly zooms in when the window opens (skipped if your system is set to reduce motion).
+- About window: no border around the image, only around the text area.
+- The app name next to the logo is semibold.
+- Sheet direction defaults to Auto, which picks the orientation that needs the fewest sheets (the default 500 × 400 mm print now takes 4 sheets instead of 6).
+
 ## 1.0.0 (30 November 2026)
 
 First public release.

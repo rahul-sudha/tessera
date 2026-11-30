@@ -303,6 +303,13 @@ export function start() {
   sample.src = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}sample.jpg`;
   render(store.get());
 
+  // Fetch the About background early, so its zoom is already moving the moment the window opens
+  const warmAboutHero = () => {
+    const url = document.querySelector<HTMLElement>('.about-hero-img')?.style.backgroundImage.match(/url\(["']?([^"')]+)/)?.[1];
+    if (url) new Image().src = url;
+  };
+  ('requestIdleCallback' in window ? requestIdleCallback : setTimeout)(warmAboutHero as () => void);
+
   // Warn before leaving or refreshing once the user has opened their own image: settings are saved,
   // but the image itself isn't (it never leaves the browser), so a refresh would lose it.
   // Browsers show their own standard wording here; custom text is no longer allowed.

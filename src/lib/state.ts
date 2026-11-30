@@ -49,7 +49,7 @@ export const DEFAULTS: State = {
   sheets: 2,
   matchRatio: true,
   paper: 'A4',
-  sheetDir: 'p',
+  sheetDir: 'auto',
   marginLinked: true,
   margin: { t: 3, r: 3, b: 3, l: 3 },
   overlap: 8,

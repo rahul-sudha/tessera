@@ -668,3 +668,22 @@ button.brand:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px;
 /* Version under the app name */
 .about-card h2 { margin-bottom: 2px; }
 .about-card .about-body > p.about-ver { margin: 0 0 12px; margin-left: 0; font-size: 12px; font-weight: 500; color: var(--mut); }
+
+/* ───────── v1.1 (30 Nov) ───────── */
+/* Top-bar app name in semibold (button.brand resets font, so set it again) */
+button.brand { font-weight: 600; }
+
+/* About card: no border around the image, only around the white body */
+dialog.about-card { border: 0; }
+.about-card .about-body { border: 1px solid var(--line); border-top: 0; border-radius: 0 0 20px 20px; }
+
+/* About background: the full rings image, slowly zooming in from a wide view to the framed crop.
+   End state = the earlier crop (source x 764..1812, y 962..1438 of 2576 x 1438, shown 440 x 200).
+   The rings' centre sits at the bottom centre of the hero in both states. */
+.about-hero { overflow: hidden; background: linear-gradient(135deg, light-dark(#e9f2fe, #1b2a44), light-dark(#f4f4f4, #202020)); }
+.about-hero-img { position: absolute; top: -404px; left: calc(50% - 541px); width: 1082px; height: 604px;
+  background: center / cover no-repeat; transform-origin: 541px 604px; animation: hero-zoom 4s cubic-bezier(0, 0, .2, 1) both; }
+@keyframes hero-zoom { from { transform: scale(.86); } to { transform: scale(1); } }
+.about-mark { z-index: 2; }
+.about-hero::after { z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .about-hero-img { animation: none; } }
