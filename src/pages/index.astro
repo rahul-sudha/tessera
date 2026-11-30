@@ -1,0 +1,493 @@
+---
+import '@fontsource-variable/inter';
+import '../styles/global.css';
+import { POSTER_SIZES, PAPER_SIZES, paperLabel } from '../lib/paper.ts';
+import Icon from '../components/Icon.astro';
+import pkg from '../../package.json';
+
+// Single source of truth for the version: package.json
+const version = pkg.version;
+// Public files live under the site's base path (/tessera/ on GitHub Pages)
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+
+const positions = [
+  [0, 0, 'Top left'], [0.5, 0, 'Top centre'], [1, 0, 'Top right'],
+  [0, 0.5, 'Middle left'], [0.5, 0.5, 'Centre'], [1, 0.5, 'Middle right'],
+  [0, 1, 'Bottom left'], [0.5, 1, 'Bottom centre'], [1, 1, 'Bottom right'],
+] as const;
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+  <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
+  <meta name="description" content="Split an image across smaller sheets and print it as a big poster." />
+  <title>Tessera</title>
+  <script is:inline>
+    // Apply a saved light/dark choice before first paint, so there is no flash.
+    try {
+      var t = JSON.parse(localStorage.getItem('tessera:v1') || '{}').theme;
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      document.documentElement.dataset.resolved = t === 'light' || t === 'dark' ? t
+        : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <button type="button" class="brand" data-dialog="about" aria-label="About Tessera" title="About Tessera">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="1" fill="#0447ba"/><g fill="#fff"><path class="logo-leaves" d="M4.65 28.82C4.81 28.81 5.19 28.75 5.49 28.7C6.17 28.58 6.78 28.39 7.42 28.08C8.05 27.77 8.41 27.54 9.02 27.02C9.11 26.95 9.22 26.87 9.27 26.85C9.46 26.77 9.62 26.87 9.8 27.18C10.2 27.84 10.7 28.25 11.42 28.51C11.82 28.65 12.46 28.71 13.05 28.66C13.7 28.61 14.04 28.51 14.14 28.36C14.2 28.27 14.2 28.12 14.15 28.04C14.12 28 13.98 27.84 13.83 27.67C13.17 26.93 12.77 26.32 12.45 25.58C12.25 25.11 12.18 24.89 12.07 24.34C11.84 23.31 11.86 22.52 12.14 21.29C12.22 20.93 12.34 20.58 12.7 19.64C12.77 19.45 12.79 19.31 12.74 19.25C12.69 19.2 12.54 19.22 12.35 19.29C11.23 19.72 11.06 19.77 10.48 19.9C9.82 20.04 9.62 20.06 8.97 20.06C8.31 20.06 8.2 20.05 7.54 19.9C6.36 19.64 5.43 19.14 4.41 18.24C3.95 17.83 3.93 17.81 3.79 17.81C3.7 17.81 3.66 17.82 3.6 17.88C3.42 18.06 3.32 18.61 3.32 19.38C3.32 20.1 3.4 20.45 3.66 20.97C3.92 21.5 4.26 21.86 4.81 22.19C5.12 22.38 5.23 22.55 5.13 22.74C5.1 22.79 5 22.93 4.9 23.05C4.42 23.62 4.22 23.94 3.91 24.57C3.44 25.56 3.19 26.59 3.15 27.78C3.13 28.41 3.15 28.54 3.3 28.69C3.36 28.74 3.45 28.8 3.51 28.82C3.64 28.85 4.29 28.86 4.65 28.82ZM28.47 28.82C28.55 28.8 28.63 28.75 28.69 28.69C28.84 28.54 28.86 28.41 28.84 27.78C28.8 26.59 28.55 25.56 28.08 24.57C27.78 23.94 27.57 23.62 27.09 23.05C26.99 22.93 26.89 22.79 26.86 22.74C26.77 22.55 26.87 22.38 27.18 22.19C27.73 21.86 28.07 21.5 28.34 20.97C28.6 20.45 28.67 20.1 28.67 19.38C28.67 18.61 28.57 18.06 28.39 17.88C28.34 17.82 28.29 17.81 28.2 17.81C28.07 17.81 28.04 17.83 27.58 18.24C26.56 19.14 25.63 19.64 24.46 19.9C23.79 20.05 23.68 20.06 23.02 20.06C22.38 20.06 22.17 20.04 21.52 19.9C20.93 19.77 20.76 19.72 19.64 19.29C19.45 19.22 19.31 19.2 19.25 19.25C19.2 19.31 19.22 19.45 19.29 19.64C19.76 20.86 19.86 21.19 20 22.03C20.07 22.45 20.09 23.19 20.05 23.6C20.02 23.94 19.87 24.67 19.76 24.99C19.67 25.3 19.4 25.92 19.24 26.2C18.96 26.7 18.63 27.15 18.16 27.67C17.83 28.04 17.8 28.08 17.8 28.2C17.8 28.47 18.11 28.59 18.94 28.66C19.53 28.71 20.17 28.65 20.57 28.51C21.3 28.25 21.79 27.84 22.19 27.18C22.37 26.87 22.54 26.77 22.72 26.85C22.77 26.87 22.88 26.95 22.97 27.02C23.59 27.54 23.94 27.77 24.57 28.08C25.17 28.37 25.83 28.58 26.44 28.69C26.7 28.74 27.05 28.79 27.22 28.81C27.62 28.85 28.31 28.86 28.47 28.82ZM4 14.11C4.05 14.07 4.24 13.91 4.41 13.75C5.43 12.85 6.36 12.35 7.54 12.09C8.2 11.94 8.31 11.93 8.97 11.93C9.62 11.93 9.82 11.95 10.48 12.09C11.06 12.22 11.23 12.27 12.35 12.7C12.54 12.77 12.69 12.79 12.74 12.74C12.79 12.69 12.77 12.54 12.7 12.35C12.23 11.13 12.14 10.8 11.99 9.97C11.92 9.54 11.9 8.8 11.94 8.39C11.98 8.05 12.12 7.32 12.23 7C12.32 6.69 12.59 6.08 12.75 5.8C13.03 5.3 13.36 4.84 13.83 4.32C14.16 3.95 14.19 3.92 14.19 3.8C14.19 3.52 13.88 3.4 13.05 3.33C12.46 3.28 11.82 3.34 11.42 3.48C10.7 3.74 10.2 4.15 9.8 4.81C9.62 5.12 9.46 5.22 9.27 5.14C9.22 5.12 9.11 5.04 9.02 4.97C8.41 4.45 8.05 4.22 7.42 3.91C6.78 3.61 6.17 3.41 5.49 3.29C4.82 3.18 4.47 3.14 4 3.14C3.56 3.14 3.43 3.17 3.3 3.3C3.15 3.45 3.13 3.58 3.15 4.21C3.19 5.4 3.44 6.43 3.91 7.42C4.22 8.05 4.42 8.37 4.9 8.94C5 9.06 5.1 9.2 5.13 9.25C5.23 9.44 5.12 9.61 4.81 9.8C4.26 10.13 3.92 10.49 3.66 11.02C3.4 11.54 3.32 11.89 3.32 12.61C3.32 13.39 3.42 13.93 3.6 14.11C3.7 14.21 3.87 14.21 4 14.11ZM28.39 14.11C28.57 13.93 28.67 13.39 28.67 12.61C28.67 11.89 28.6 11.54 28.34 11.02C28.07 10.49 27.73 10.13 27.18 9.8C26.87 9.61 26.77 9.44 26.86 9.25C26.89 9.2 26.99 9.06 27.09 8.94C27.57 8.37 27.78 8.05 28.08 7.42C28.55 6.43 28.8 5.4 28.84 4.21C28.86 3.58 28.84 3.45 28.69 3.3C28.56 3.17 28.43 3.14 27.99 3.14C27.52 3.14 27.17 3.18 26.5 3.29C25.82 3.41 25.21 3.61 24.57 3.91C23.94 4.22 23.59 4.45 22.97 4.97C22.88 5.04 22.77 5.12 22.72 5.14C22.54 5.22 22.37 5.12 22.19 4.81C21.79 4.15 21.3 3.74 20.57 3.48C20.17 3.34 19.53 3.28 18.94 3.33C18.29 3.38 17.95 3.48 17.85 3.63C17.79 3.72 17.79 3.87 17.85 3.95C17.87 3.99 18.01 4.15 18.16 4.32C18.82 5.06 19.22 5.67 19.54 6.41C19.74 6.88 19.81 7.1 19.93 7.65C20.15 8.68 20.13 9.47 19.85 10.7C19.77 11.06 19.65 11.41 19.29 12.35C19.22 12.54 19.2 12.69 19.25 12.74C19.31 12.79 19.45 12.77 19.64 12.7C20.76 12.27 20.93 12.22 21.52 12.09C22.17 11.95 22.38 11.93 23.02 11.93C23.68 11.93 23.79 11.94 24.46 12.09C25.63 12.35 26.56 12.85 27.58 13.75C28.04 14.16 28.07 14.18 28.2 14.18C28.29 14.18 28.34 14.17 28.39 14.11Z"/><circle class="logo-dot" cx="16" cy="16" r="2.32"/></g></svg>
+        <span>Tessera</span>
+      </button>
+      <span class="meta" id="imgMeta">Sample image</span>
+      <div class="spacer"></div>
+      <div class="openwrap">
+        <button class="btn ghost" id="openBtn" type="button"><Icon name="image" /> <span>Open image</span></button>
+        <button class="info" type="button" data-pop="pop-files" aria-label="Which files can I open?"><Icon name="help" size={16} /></button>
+      </div>
+      <button class="btn pri hide-sm" id="topPdf" type="button"><Icon name="download" /> <span>Export PDF</span></button>
+      <button class="iconbtn themebtn" id="themeBtn" type="button" aria-label="Switch light or dark mode" title="Switch light or dark mode"><Icon name="moon" class="moon" /><Icon name="sun" class="sun" /></button>
+      <button class="iconbtn" id="settingsBtn" type="button" aria-label="Settings" aria-haspopup="dialog" data-pop="pop-settings"><Icon name="settings" /></button>
+      <input type="file" id="fileInput" accept="image/*" hidden />
+    </header>
+
+    <main class="work">
+      <section class="stage" id="stage" aria-label="Poster preview">
+        <canvas id="preview"></canvas>
+
+        <div class="tip" id="tip" hidden></div>
+        <div class="dock">
+          <div class="tools" role="radiogroup" aria-label="Canvas tool" data-seg="dragTarget">
+            <button type="button" data-v="image" aria-label="Move image (H)" title="Move image  H"><Icon name="hand" /></button>
+            <button type="button" data-v="poster" aria-label="Move poster on sheets (V)" title="Move poster on sheets  V"><Icon name="move" /></button>
+          </div>
+          <div class="hint" id="hint"></div>
+        </div>
+        <div class="fitsuggest" id="fitSuggest" role="status" hidden>
+          <Icon name="bulb" size={16} />
+          <div>
+            <p><b id="fitTitle"></b></p>
+            <p class="mut" id="fitWhy"></p>
+            <button type="button" class="link" id="fitApply"></button>
+          </div>
+          <button type="button" class="fitx" id="fitClose" aria-label="Dismiss"><Icon name="x" size={16} /></button>
+        </div>
+        <div class="drop" id="drop"><div><strong>Drop to load</strong><span>JPG, PNG or WebP</span></div></div>
+        <div class="err" id="err" hidden></div>
+      </section>
+
+      <aside class="island" aria-label="Settings">
+        <!-- Summary -->
+        <section class="sum" aria-live="polite">
+          <div class="sum-title"><b id="sSize">–</b> <span id="sSizeUnit"></span><span class="sum-sub" id="sSizeSub"></span></div>
+          <div class="sum-row"><Icon name="sheets" /><span><b id="sSheets">–</b> sheets</span><span class="mut" id="sSheetsSub"></span></div>
+          <div class="sum-row">
+            <Icon name="dpi" /><span><b id="sDpi">–</b></span>
+            <span class="badge" id="sDpiBadge" hidden></span>
+            <button type="button" class="info" data-pop="pop-dpi" aria-label="What does the print quality mean?"><Icon name="help" size={16} /></button>
+          </div>
+          <div class="qscale mini" aria-hidden="true">
+            <div class="qmarker" id="qMarkerMini"></div>
+            <div class="qbar"><i class="lv-low"></i><i class="lv-fair"></i><i class="lv-good"></i><i class="lv-great"></i></div>
+          </div>
+        </section>
+
+        <!-- Print size -->
+        <section class="sec">
+          <div class="sec-head">
+            <h3>Print size</h3>
+            <div class="seg mini" data-seg="mode">
+              <button type="button" data-v="size">By size</button>
+              <button type="button" data-v="sheets">By sheets</button>
+            </div>
+          </div>
+
+          <div class="blk" data-when="mode=size">
+          <div class="grid">
+            <div class="f">
+              <label for="poster">Size</label>
+              <div class="fld"><Icon name="ruler" class="pre" />
+                <select id="poster" data-bind="poster">
+                  {POSTER_SIZES.map((s) => <option value={s}>{s}</option>)}
+                  <option value="custom">Custom…</option>
+                </select>
+              </div>
+            </div>
+            <div class="f" data-when="poster!=custom">
+              <span class="lbl">Orientation</span>
+              <div class="seg" data-seg="posterDir">
+                <button type="button" data-v="auto" title="Match image" aria-label="Match image">Auto</button>
+                <button type="button" data-v="p" aria-label="Portrait" title="Portrait"><Icon name="portrait" /></button>
+                <button type="button" data-v="l" aria-label="Landscape" title="Landscape"><Icon name="landscape" /></button>
+              </div>
+            </div>
+          </div>
+          <div class="grid" data-when="poster=custom">
+            <div class="f">
+              <span class="lbl">Width <span data-unit></span></span>
+              <div class="fld"><span class="pre txt" data-scrub="customW">W</span><input type="number" class="num" aria-label="Width" inputmode="decimal" data-bind="customW" data-len data-bigstep /></div>
+            </div>
+            <div class="f">
+              <span class="lbl">Height <span data-unit></span><button type="button" class="lblact" id="swapWH" aria-label="Swap width and height" title="Swap width and height"><Icon name="swap" size={16} /></button></span>
+              <div class="fld"><span class="pre txt" data-scrub="customH">H</span><input type="number" class="num" aria-label="Height" inputmode="decimal" data-bind="customH" data-len data-bigstep /></div>
+            </div>
+          </div>
+          </div>
+
+          <div class="grid" data-when="mode=sheets">
+            <div class="f">
+              <label for="sheets">Sheets</label>
+              <div class="fld stepfld">
+                <button type="button" data-step="-1" aria-label="One sheet fewer"><Icon name="minus" size={16} /></button>
+                <input id="sheets" type="number" min="1" max="40" step="1" data-bind="sheets" data-num />
+                <button type="button" data-step="1" aria-label="One sheet more"><Icon name="plus" size={16} /></button>
+              </div>
+            </div>
+            <div class="f">
+              <span class="lbl">Proportions</span>
+              <button type="button" class="chip wide" data-toggle="matchRatio" title="Keep the whole image's proportions instead of filling every sheet">
+                <Icon name="check" class="on" size={16} /><Icon name="x" class="off" size={16} /> Keep image's
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Printer -->
+        <section class="sec">
+          <div class="sec-head"><h3>Printer</h3></div>
+          <div class="grid">
+            <div class="f">
+              <label for="paper">Paper</label>
+              <div class="fld"><Icon name="printer" class="pre" />
+                <select id="paper" data-bind="paper">
+                  <optgroup label="Paper">{PAPER_SIZES.filter((s) => !/^\d/.test(s)).map((s) => <option value={s}>{s}</option>)}</optgroup>
+                  <optgroup label="Photo paper">{PAPER_SIZES.filter((s) => /^\d/.test(s)).map((s) => <option value={s}>{paperLabel(s)}</option>)}</optgroup>
+                </select>
+              </div>
+            </div>
+            <div class="f">
+              <span class="lbl">Sheet direction</span>
+              <div class="seg" data-seg="sheetDir">
+                <button type="button" data-v="auto" title="Best fit" aria-label="Sheet direction: best fit">Auto</button>
+                <button type="button" data-v="p" aria-label="Portrait sheets" title="Portrait sheets"><Icon name="portrait" /></button>
+                <button type="button" data-v="l" aria-label="Landscape sheets" title="Landscape sheets"><Icon name="landscape" /></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid">
+            <div class="f span2">
+              <span class="lbl">Printer border <span data-unit></span> <button type="button" class="info" data-pop="pop-border" aria-label="What is the printer border?"><Icon name="help" size={16} /></button><button type="button" class="lblact" data-toggle="marginLinked" title="Linked: same border on all sides. Click to set each side." aria-label="Same border on all sides"><Icon name="link" class="on" /><Icon name="unlink" class="off" /></button></span>
+              <div class="pair2" data-when="marginLinked=true">
+                <div class="fld"><Icon name="square" class="pre" data-scrub="margin" /><input type="number" class="num" aria-label="Border on all sides" inputmode="decimal" min="0" data-margin="t" /></div>
+                <span></span>
+              </div>
+              <div class="pair2 quad" data-when="marginLinked=false">
+                <div class="fld" title="Left"><Icon name="side-l" class="pre" /><input type="number" class="num" aria-label="Left border" inputmode="decimal" min="0" data-margin="l" /></div>
+                <div class="fld" title="Top"><Icon name="side-t" class="pre" /><input type="number" class="num" aria-label="Top border" inputmode="decimal" min="0" data-margin="t" /></div>
+                <div class="fld" title="Right"><Icon name="side-r" class="pre" /><input type="number" class="num" aria-label="Right border" inputmode="decimal" min="0" data-margin="r" /></div>
+                <div class="fld" title="Bottom"><Icon name="side-b" class="pre" /><input type="number" class="num" aria-label="Bottom border" inputmode="decimal" min="0" data-margin="b" /></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid">
+            <div class="f">
+              <span class="lbl">Overlap <span data-unit></span> <button type="button" class="info" data-pop="pop-overlap" aria-label="What is overlap?"><Icon name="help" size={16} /></button></span>
+              <div class="fld"><Icon name="overlap" class="pre" data-scrub="overlap" /><input id="overlap" type="number" class="num" aria-label="Overlap" inputmode="decimal" min="0" data-bind="overlap" data-len /></div>
+            </div>
+            <span></span>
+          </div>
+        </section>
+
+        <!-- Image -->
+        <section class="sec">
+          <div class="sec-head">
+            <h3>Image</h3>
+          </div>
+          <div class="grid">
+            <div class="f">
+              <span class="lbl">Fit</span>
+              <div class="seg" data-seg="fit">
+                <button type="button" data-v="fill" title="Fill the poster, cropping the image">Fill</button>
+                <button type="button" data-v="fit" title="Show the whole image">Fit</button>
+              </div>
+            </div>
+            <div class="f">
+              <span class="lbl">Zoom<button type="button" class="lblact" id="recentre" title="Reset zoom and position" aria-label="Reset zoom and position"><Icon name="reset" size={16} /></button></span>
+              <div class="fld stepfld">
+                <button type="button" data-zoom="-1" aria-label="Zoom out"><Icon name="minus" size={16} /></button>
+                <output id="zoomVal">100%</output>
+                <button type="button" data-zoom="1" aria-label="Zoom in"><Icon name="plus" size={16} /></button>
+              </div>
+            </div>
+          </div>
+          <div class="grid">
+            <div class="f">
+              <span class="lbl">Rotation</span>
+              <div class="fld stepfld">
+                <button type="button" data-rotate="-90" aria-label="Rotate left" title="Rotate left 90°"><Icon name="rotate-left" /></button>
+                <output id="rotVal">0°</output>
+                <button type="button" data-rotate="90" aria-label="Rotate right" title="Rotate right 90°"><Icon name="rotate" /></button>
+              </div>
+            </div>
+            <span></span>
+          </div>
+          <div class="grid">
+            <div class="f">
+              <span class="lbl">Position <button type="button" class="info" data-pop="pop-position" aria-label="About poster position"><Icon name="help" size={16} /></button></span>
+              <div class="align" role="group" aria-label="Snap poster to">
+                {positions.map(([x, y, label]) => (
+                  <button type="button" data-px={x} data-py={y} aria-label={label} title={label}><i></i><span class="bars"><b></b><b></b><b></b></span></button>
+                ))}
+              </div>
+            </div>
+            <div class="f">
+              <span class="lbl">Overlays</span>
+              <div class="iconpair">
+                <button type="button" class="chip icon-only" data-toggle="showGrid" title="Sheet grid" aria-label="Show sheet grid"><Icon name="grid3" /></button>
+                <button type="button" class="chip icon-only" data-toggle="showNumbers" title="Sheet numbers" aria-label="Show sheet numbers"><Icon name="numbers" /></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Export -->
+        <section class="sec last">
+          <div class="sec-head">
+            <h3>Export <button type="button" class="info" data-pop="pop-export" aria-label="How to print and assemble"><Icon name="help" size={16} /></button></h3>
+          </div>
+          <div class="f">
+            <label for="dpiRange">Render Quality</label>
+            <div class="stops" id="dpiStops">
+              <div class="slider">
+                <div class="track"><i class="fillbar"></i></div>
+                <span class="mark" data-mark="0"></span><span class="mark" data-mark="1"></span><span class="mark" data-mark="2"></span>
+                <input type="range" id="dpiRange" min="0" max="2" step="1" aria-label="Render quality" aria-valuetext="300 dpi" />
+              </div>
+              <div class="stop-labels">
+                <button type="button" data-dpi="150">150 dpi</button>
+                <button type="button" data-dpi="200">200 dpi</button>
+                <button type="button" data-dpi="300">300 dpi</button>
+              </div>
+            </div>
+          </div>
+          <div class="f" role="group" aria-label="Include on each sheet">
+            <span class="lbl">Include</span>
+            <div class="checks side">
+              <label class="cb" title="Trim marks and dashed cut lines"><input type="checkbox" data-bind="marks" /> Cut lines</label>
+              <label class="cb" title="Sheet number and row/column in the border"><input type="checkbox" data-bind="labels" /> Labels</label>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn pri" id="pdfBtn"><Icon name="download" /> Download PDF</button>
+            <button type="button" class="btn" id="zipBtn"><Icon name="package" /> Download tiles (.zip)</button>
+            <p class="fine" id="zipNote">The ZIP holds one JPEG image per sheet, without cut lines or labels.</p>
+          </div>
+          <div class="progress" id="progress" hidden><div class="bar"><i id="progBar"></i></div><span id="progText"></span><button type="button" class="link" id="cancelBtn">Cancel</button></div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Popovers -->
+    <div class="pop settings" id="pop-settings" role="dialog" aria-label="Settings" hidden>
+      <h3>Settings</h3>
+      <div class="row">
+        <Icon name="ruler" /><span class="lbl">Units</span>
+        <div class="seg" data-seg="units">
+          <button type="button" data-v="mm">mm</button>
+          <button type="button" data-v="cm">cm</button>
+          <button type="button" data-v="in">in</button>
+        </div>
+      </div>
+      <p>Used for sizes, borders and overlap. Changing it converts what you've entered.</p>
+      <div class="row">
+        <Icon name="sun" /><span class="lbl">Theme</span>
+        <div class="seg" data-seg="theme">
+          <button type="button" data-v="system">System</button>
+          <button type="button" data-v="light">Light</button>
+          <button type="button" data-v="dark">Dark</button>
+        </div>
+      </div>
+      <nav class="menu">
+        <button type="button" class="menuitem" data-dialog="about"><Icon name="info" /><span>About</span></button>
+        <button type="button" class="menuitem" data-dialog="howto"><Icon name="book" /><span>How it works</span></button>
+        <button type="button" class="menuitem" data-dialog="privacy"><Icon name="shield" /><span>Privacy policy</span></button>
+      </nav>
+      <div class="pop-foot">
+        <button type="button" class="link" id="calBtn">Print a border test page</button>
+        <button type="button" class="link muted" id="resetBtn">Reset all</button>
+      </div>
+      <p class="pop-ver">Tessera {version}</p>
+    </div>
+
+    <div class="pop" id="pop-border" role="dialog" aria-label="Printer border" hidden>
+      <svg class="illo" viewBox="0 0 220 120" aria-hidden="true">
+        <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="hatch"/></pattern></defs>
+        <rect x="60" y="8" width="100" height="104" rx="2" class="paper"/>
+        <rect x="60" y="8" width="100" height="104" rx="2" fill="url(#hatch)"/>
+        <rect x="70" y="18" width="80" height="84" class="printable"/>
+        <line x1="40" y1="60" x2="70" y2="60" class="dim"/><text x="18" y="63" class="t">border</text>
+        <text x="110" y="64" text-anchor="middle" class="t strong">prints here</text>
+      </svg>
+      <h3>Printer border</h3>
+      <p>Most home printers can't print right to the edge of the paper. They leave a thin white strip, usually 3 to 6 mm. Tessera keeps the image inside it so nothing gets cut off.</p>
+      <p>Print the <button type="button" class="link" data-cal>border test page</button> to measure yours. If one side differs, click the link icon to set each side.</p>
+    </div>
+
+    <div class="pop" id="pop-overlap" role="dialog" aria-label="Overlap" hidden>
+      <svg class="illo" viewBox="0 0 220 120" aria-hidden="true">
+        <rect x="30" y="16" width="92" height="88" rx="2" class="paper"/>
+        <rect x="98" y="16" width="92" height="88" rx="2" class="paper top"/>
+        <rect x="98" y="16" width="24" height="88" class="overlap"/>
+        <line x1="122" y1="10" x2="122" y2="110" class="cut"/>
+        <text x="64" y="64" text-anchor="middle" class="t">sheet 1</text>
+        <text x="160" y="64" text-anchor="middle" class="t">sheet 2</text>
+      </svg>
+      <h3>Overlap</h3>
+      <p>Neighbouring sheets repeat a strip of the image. Cut sheet 2 along its dashed line and lay it over sheet 1, lining up the picture. The repeated strip hides the join, so small cutting errors don't show as gaps.</p>
+      <p>6 to 10 mm works well. Use 0 to butt the edges together.</p>
+    </div>
+
+    <div class="pop" id="pop-position" role="dialog" aria-label="Position on sheets" hidden>
+      <svg class="illo" viewBox="0 0 220 120" aria-hidden="true">
+        <g class="grid"><rect x="20" y="14" width="44" height="44"/><rect x="62" y="14" width="44" height="44"/><rect x="20" y="56" width="44" height="44"/><rect x="62" y="56" width="44" height="44"/></g>
+        <rect x="20" y="14" width="66" height="50" class="poster"/>
+        <g class="grid"><rect x="116" y="14" width="44" height="44"/><rect x="158" y="14" width="44" height="44"/><rect x="116" y="56" width="44" height="44"/><rect x="158" y="56" width="44" height="44"/></g>
+        <rect x="126" y="32" width="66" height="50" class="poster"/>
+        <text x="63" y="114" text-anchor="middle" class="t">top left</text>
+        <text x="159" y="114" text-anchor="middle" class="t">centred</text>
+      </svg>
+      <h3>Position on sheets</h3>
+      <p>The sheets usually cover a bit more than the poster. This sets where the poster sits on them, and so where the leftover white paper ends up.</p>
+      <p>Snap it here, or pick the move tool <span class="kbd">V</span> at the top of the canvas and drag the poster.</p>
+    </div>
+
+    <div class="pop" id="pop-dpi" role="dialog" aria-label="Print quality" hidden>
+      <h3>Print quality: <span id="qLevel">–</span></h3>
+      <div class="qscale" aria-hidden="true">
+        <div class="qmarker" id="qMarker"><span id="qMarkerLabel"></span></div>
+        <div class="qbar"><i class="lv-low"></i><i class="lv-fair"></i><i class="lv-good"></i><i class="lv-great"></i></div>
+        <div class="qticks"><span>100</span><span>150</span><span>200</span></div>
+        <div class="qlabels"><span>Low</span><span>Fair</span><span>Good</span><span>Great</span></div>
+      </div>
+      <p id="qMeaning"></p>
+      <p>The number is how many of your image's pixels land on each inch of paper at this size. Bigger prints, zooming in or cropping spread the same pixels thinner.</p>
+      <p class="qfix" id="qFix"></p>
+      <p class="fine">The 300 dpi Export setting can't add detail: it only sets how finely the PDF is rendered. The photo itself has to have enough pixels.</p>
+    </div>
+
+    <div class="pop" id="pop-files" role="dialog" aria-label="Supported files" hidden>
+      <h3>Which files can I open?</h3>
+      <p><b>JPEG, PNG and WebP</b> work everywhere. AVIF and GIF work in current browsers, and HEIC only in Safari.</p>
+      <p>Camera RAW files (.ARW, .CR3, .NEF) can't be opened in a browser. Export a full-size JPEG from Lightroom, Photos or similar first.</p>
+      <p>There's no file-size limit and nothing is uploaded: the image stays on your computer. More pixels mean a sharper print. The resolution figure in the panel tells you how it will hold up.</p>
+    </div>
+
+    <div class="pop" id="pop-export" role="dialog" aria-label="Printing and assembling" hidden>
+      <h3>Printing and assembling</h3>
+      <p><b>Print at 100% / Actual size</b>, never "Fit to page", or the pieces won't line up.</p>
+      <p>Trim the white border on the poster's outer edges. Where a sheet has a dashed line, cut along it and lay that edge over its neighbour, lining up the image.</p>
+      <p>The ZIP holds one JPEG per sheet, with the print resolution stored in the file. With <b>Cut lines</b> or <b>Labels</b> on, each JPEG is the whole sheet, white border included, so the marks fit. Print it at actual size, not fitted to the page. With both off, each JPEG is only the printable area.</p>
+      <p>If a photo app resizes them, set the print size by hand and check one sheet with a ruler.</p>
+    </div>
+  </div>
+
+  <script>
+    import { start } from '../app/main.ts';
+    start();
+  </script>
+
+  <dialog class="about about-card" id="about" aria-labelledby="aboutTitle" tabindex="-1">
+    <div class="about-hero" aria-hidden="true" style={`--about-hero: url('${base}about-hero.jpg')`}>
+      <span class="about-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="1" fill="#0447ba"/><g fill="#fff"><path d="M4.65 28.82C4.81 28.81 5.19 28.75 5.49 28.7C6.17 28.58 6.78 28.39 7.42 28.08C8.05 27.77 8.41 27.54 9.02 27.02C9.11 26.95 9.22 26.87 9.27 26.85C9.46 26.77 9.62 26.87 9.8 27.18C10.2 27.84 10.7 28.25 11.42 28.51C11.82 28.65 12.46 28.71 13.05 28.66C13.7 28.61 14.04 28.51 14.14 28.36C14.2 28.27 14.2 28.12 14.15 28.04C14.12 28 13.98 27.84 13.83 27.67C13.17 26.93 12.77 26.32 12.45 25.58C12.25 25.11 12.18 24.89 12.07 24.34C11.84 23.31 11.86 22.52 12.14 21.29C12.22 20.93 12.34 20.58 12.7 19.64C12.77 19.45 12.79 19.31 12.74 19.25C12.69 19.2 12.54 19.22 12.35 19.29C11.23 19.72 11.06 19.77 10.48 19.9C9.82 20.04 9.62 20.06 8.97 20.06C8.31 20.06 8.2 20.05 7.54 19.9C6.36 19.64 5.43 19.14 4.41 18.24C3.95 17.83 3.93 17.81 3.79 17.81C3.7 17.81 3.66 17.82 3.6 17.88C3.42 18.06 3.32 18.61 3.32 19.38C3.32 20.1 3.4 20.45 3.66 20.97C3.92 21.5 4.26 21.86 4.81 22.19C5.12 22.38 5.23 22.55 5.13 22.74C5.1 22.79 5 22.93 4.9 23.05C4.42 23.62 4.22 23.94 3.91 24.57C3.44 25.56 3.19 26.59 3.15 27.78C3.13 28.41 3.15 28.54 3.3 28.69C3.36 28.74 3.45 28.8 3.51 28.82C3.64 28.85 4.29 28.86 4.65 28.82ZM28.47 28.82C28.55 28.8 28.63 28.75 28.69 28.69C28.84 28.54 28.86 28.41 28.84 27.78C28.8 26.59 28.55 25.56 28.08 24.57C27.78 23.94 27.57 23.62 27.09 23.05C26.99 22.93 26.89 22.79 26.86 22.74C26.77 22.55 26.87 22.38 27.18 22.19C27.73 21.86 28.07 21.5 28.34 20.97C28.6 20.45 28.67 20.1 28.67 19.38C28.67 18.61 28.57 18.06 28.39 17.88C28.34 17.82 28.29 17.81 28.2 17.81C28.07 17.81 28.04 17.83 27.58 18.24C26.56 19.14 25.63 19.64 24.46 19.9C23.79 20.05 23.68 20.06 23.02 20.06C22.38 20.06 22.17 20.04 21.52 19.9C20.93 19.77 20.76 19.72 19.64 19.29C19.45 19.22 19.31 19.2 19.25 19.25C19.2 19.31 19.22 19.45 19.29 19.64C19.76 20.86 19.86 21.19 20 22.03C20.07 22.45 20.09 23.19 20.05 23.6C20.02 23.94 19.87 24.67 19.76 24.99C19.67 25.3 19.4 25.92 19.24 26.2C18.96 26.7 18.63 27.15 18.16 27.67C17.83 28.04 17.8 28.08 17.8 28.2C17.8 28.47 18.11 28.59 18.94 28.66C19.53 28.71 20.17 28.65 20.57 28.51C21.3 28.25 21.79 27.84 22.19 27.18C22.37 26.87 22.54 26.77 22.72 26.85C22.77 26.87 22.88 26.95 22.97 27.02C23.59 27.54 23.94 27.77 24.57 28.08C25.17 28.37 25.83 28.58 26.44 28.69C26.7 28.74 27.05 28.79 27.22 28.81C27.62 28.85 28.31 28.86 28.47 28.82ZM4 14.11C4.05 14.07 4.24 13.91 4.41 13.75C5.43 12.85 6.36 12.35 7.54 12.09C8.2 11.94 8.31 11.93 8.97 11.93C9.62 11.93 9.82 11.95 10.48 12.09C11.06 12.22 11.23 12.27 12.35 12.7C12.54 12.77 12.69 12.79 12.74 12.74C12.79 12.69 12.77 12.54 12.7 12.35C12.23 11.13 12.14 10.8 11.99 9.97C11.92 9.54 11.9 8.8 11.94 8.39C11.98 8.05 12.12 7.32 12.23 7C12.32 6.69 12.59 6.08 12.75 5.8C13.03 5.3 13.36 4.84 13.83 4.32C14.16 3.95 14.19 3.92 14.19 3.8C14.19 3.52 13.88 3.4 13.05 3.33C12.46 3.28 11.82 3.34 11.42 3.48C10.7 3.74 10.2 4.15 9.8 4.81C9.62 5.12 9.46 5.22 9.27 5.14C9.22 5.12 9.11 5.04 9.02 4.97C8.41 4.45 8.05 4.22 7.42 3.91C6.78 3.61 6.17 3.41 5.49 3.29C4.82 3.18 4.47 3.14 4 3.14C3.56 3.14 3.43 3.17 3.3 3.3C3.15 3.45 3.13 3.58 3.15 4.21C3.19 5.4 3.44 6.43 3.91 7.42C4.22 8.05 4.42 8.37 4.9 8.94C5 9.06 5.1 9.2 5.13 9.25C5.23 9.44 5.12 9.61 4.81 9.8C4.26 10.13 3.92 10.49 3.66 11.02C3.4 11.54 3.32 11.89 3.32 12.61C3.32 13.39 3.42 13.93 3.6 14.11C3.7 14.21 3.87 14.21 4 14.11ZM28.39 14.11C28.57 13.93 28.67 13.39 28.67 12.61C28.67 11.89 28.6 11.54 28.34 11.02C28.07 10.49 27.73 10.13 27.18 9.8C26.87 9.61 26.77 9.44 26.86 9.25C26.89 9.2 26.99 9.06 27.09 8.94C27.57 8.37 27.78 8.05 28.08 7.42C28.55 6.43 28.8 5.4 28.84 4.21C28.86 3.58 28.84 3.45 28.69 3.3C28.56 3.17 28.43 3.14 27.99 3.14C27.52 3.14 27.17 3.18 26.5 3.29C25.82 3.41 25.21 3.61 24.57 3.91C23.94 4.22 23.59 4.45 22.97 4.97C22.88 5.04 22.77 5.12 22.72 5.14C22.54 5.22 22.37 5.12 22.19 4.81C21.79 4.15 21.3 3.74 20.57 3.48C20.17 3.34 19.53 3.28 18.94 3.33C18.29 3.38 17.95 3.48 17.85 3.63C17.79 3.72 17.79 3.87 17.85 3.95C17.87 3.99 18.01 4.15 18.16 4.32C18.82 5.06 19.22 5.67 19.54 6.41C19.74 6.88 19.81 7.1 19.93 7.65C20.15 8.68 20.13 9.47 19.85 10.7C19.77 11.06 19.65 11.41 19.29 12.35C19.22 12.54 19.2 12.69 19.25 12.74C19.31 12.79 19.45 12.77 19.64 12.7C20.76 12.27 20.93 12.22 21.52 12.09C22.17 11.95 22.38 11.93 23.02 11.93C23.68 11.93 23.79 11.94 24.46 12.09C25.63 12.35 26.56 12.85 27.58 13.75C28.04 14.16 28.07 14.18 28.2 14.18C28.29 14.18 28.34 14.17 28.39 14.11Z"/><circle cx="16" cy="16" r="2.32"/></g></svg></span>
+    </div>
+    <div class="about-body">
+      <h2 id="aboutTitle">Tessera <span class="about-pill">Free</span></h2>
+      <p class="about-ver">Version {version}</p>
+      <p>Print big pictures on a small printer. Tessera splits your image into page-sized tiles that you print at home and tape together into one large print.</p>
+      <ul class="about-points">
+        <li>Works with the printer you already have</li>
+        <li>Your image never leaves your computer</li>
+        <li>No account, no ads, no watermark</li>
+      </ul>
+      <div class="about-actions">
+        <form method="dialog"><button type="submit" class="btn pri">Get started</button></form>
+        <button type="button" class="btn text" data-dialog="howto">How it works</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="about" id="howto" aria-labelledby="howtoTitle" tabindex="-1">
+    <form method="dialog" class="about-x"><button type="submit" class="iconbtn" aria-label="Close"><Icon name="x" /></button></form>
+    <h2 id="howtoTitle">How it works</h2>
+    <svg class="about-illo" viewBox="0 0 360 160" aria-hidden="true">
+      <defs>
+        <linearGradient id="aboutSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ec5ff"/><stop offset="1" stop-color="#d7ecff"/></linearGradient>
+        <g id="aboutPic">
+          <rect width="108" height="108" fill="url(#aboutSky)"/>
+          <circle cx="78" cy="30" r="11" fill="#ffd166"/>
+          <path d="M0 108 0 79 29 52 56 74 74 61 108 88 108 108Z" fill="#3a86c8"/>
+          <path d="M0 108 0 92 34 72 65 94 108 81 108 108Z" fill="#0447ba"/>
+        </g>
+      </defs>
+      <g transform="translate(24 26)"><use href="#aboutPic"/><rect width="108" height="108" fill="none" class="illo-edge"/></g>
+      <path d="M150 80h36m-8-7 8 7-8 7" class="illo-arrow"/>
+      <g transform="translate(200 10)"><rect x="0" y="0" width="66" height="66" rx="2" class="illo-sheet"/><svg x="6" y="6" width="54" height="54" viewBox="0 0 54 54"><use href="#aboutPic"/></svg><rect x="74" y="0" width="66" height="66" rx="2" class="illo-sheet"/><svg x="80" y="6" width="54" height="54" viewBox="54 0 54 54"><use href="#aboutPic"/></svg><rect x="0" y="74" width="66" height="66" rx="2" class="illo-sheet"/><svg x="6" y="80" width="54" height="54" viewBox="0 54 54 54"><use href="#aboutPic"/></svg><rect x="74" y="74" width="66" height="66" rx="2" class="illo-sheet"/><svg x="80" y="80" width="54" height="54" viewBox="54 54 54 54"><use href="#aboutPic"/></svg></g>
+    </svg>
+    <ol class="about-steps">
+      <li><b>Choose the print size.</b> Pick a size like A2, type in your own, or say how many sheets you want to use and Tessera makes the print as big as they allow.</li>
+      <li><b>Set up your printer.</b> Choose the paper you print on and the blank border your printer leaves around the edge. The border test page in Settings helps you measure it.</li>
+      <li><b>Frame the image.</b> Drag the image to choose which part gets printed, or switch to the move tool (V) to place it on the sheets.</li>
+      <li><b>Download and print.</b> Download the PDF and print it at 100% (actual size), never "fit to page". Tick Cut lines and Labels first to get trim marks and a number on each sheet.</li>
+      <li><b>Assemble.</b> Trim along the marks and tape or glue the sheets together, following the numbers.</li>
+    </ol>
+
+    <h3>Good to know</h3>
+    <ul class="about-tips">
+      <li>The <b>quality</b> badge tells you if the image has enough detail for the size. Aim for Good (150 dpi) or better.</li>
+      <li><b>Overlap</b> repeats a strip of the image on neighbouring sheets, so you can glue them without a visible gap.</li>
+      <li><b>Download tiles (.zip)</b> gives you one JPEG per sheet instead of a PDF, for printing from a photo app.</li>
+    </ul>
+
+    <footer class="about-foot">
+      <span></span>
+      <form method="dialog"><button type="submit" class="btn pri">Got it</button></form>
+    </footer>
+  </dialog>
+
+  <dialog class="about" id="privacy" aria-labelledby="privacyTitle" tabindex="-1">
+    <form method="dialog" class="about-x"><button type="submit" class="iconbtn" aria-label="Close"><Icon name="x" /></button></form>
+    <h2 id="privacyTitle">Privacy policy</h2>
+    <p class="about-sub">Last updated 30 November 2026</p>
+
+    <div class="about-note">
+      <Icon name="shield" />
+      <p><b>Your image stays on your computer.</b> Tessera works entirely in your browser. It has no server, so your images are never uploaded or seen by anyone.</p>
+    </div>
+
+    <h3>What is stored on your device</h3>
+    <p>Your settings (print size, paper, border, units, theme) and whether you've seen the About window are saved in your browser's local storage, so they're still there next time. They never leave your device. Reset all in Settings clears the settings; clearing your browser's site data removes everything. Your images are not stored.</p>
+
+    <h3>What Tessera doesn't use</h3>
+    <p>No cookies, no analytics, no ads, no accounts and no third-party scripts. The typeface is included with the app, so no font service is contacted either.</p>
+
+    <h3>Hosting</h3>
+    <p>Tessera is hosted on GitHub Pages. When you open the page, GitHub receives the usual information any website host gets, such as your IP address and browser type, and may keep it in its server logs for security. See the <a class="link" href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub Privacy Statement</a>.</p>
+
+    <h3>Contact</h3>
+    <p>Tessera is made by Rahul Sudhakaran. For questions about this policy or anything else, email <a class="link" href="mailto:dried-culture-3w@icloud.com">dried-culture-3w@icloud.com</a>.</p>
+
+    <h3>Credits</h3>
+    <p>Icons: Fluent UI System Icons by Microsoft (MIT License). Typeface: Inter by Rasmus Andersson (SIL Open Font License).</p>
+
+    <footer class="about-foot">
+      <span></span>
+      <form method="dialog"><button type="submit" class="btn pri">Close</button></form>
+    </footer>
+  </dialog>
+</body>
+</html>

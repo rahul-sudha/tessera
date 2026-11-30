@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+.DS_Store
+
+# Source images kept locally; the app uses the resized copy in public/
+abstract-3d-design-elements-arrangement.jpg
+Default_image_*.jpg

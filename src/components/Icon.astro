@@ -1,0 +1,42 @@
+---
+// Microsoft Fluent UI System Icons (regular style), via @fluentui/svg-icons.
+// Short names at call sites map to Fluent icon names (':filled' picks the filled style). Each icon is inlined at build time,
+// using the Fluent design size closest to the requested size (16, 20 or 24).
+// Sizes follow Fluent 2 web: 20px in controls, 16px for small inline icons.
+// `weight` adds a thin outline (in px at 1:1) so the regular style reads a touch heavier, like Outlook's.
+import { readFileSync, existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+
+const icons = {
+  image: 'image', download: 'arrow_download', settings: 'settings', hand: 'hand_left', move: 'arrow_move',
+  help: 'question_circle', minus: 'subtract', plus: 'add', ruler: 'ruler', printer: 'print',
+  check: 'checkmark', x: 'dismiss', swap: 'arrow_swap', sun: 'weather_sunny', moon: 'weather_moon',
+  sheets: 'document_copy', dpi: 'grid_dots', package: 'folder_zip',
+  portrait: 'rectangle_portrait', landscape: 'rectangle_landscape',
+  link: 'link', unlink: 'link_off', overlap: 'layer_diagonal',
+  'side-l': 'border_left:filled', 'side-t': 'border_top:filled', 'side-r': 'border_right:filled', 'side-b': 'border_bottom:filled', square: 'border_outside',
+  grid3: 'table_simple', numbers: 'number_symbol_square',
+  info: 'info', shield: 'shield_checkmark', book: 'book_open', bulb: 'lightbulb',
+  reset: 'arrow_reset', 'rotate-left': 'rotate_left', rotate: 'rotate_right',
+} as const;
+
+const dir = join(dirname(createRequire(import.meta.url).resolve('@fluentui/svg-icons/package.json')), 'icons');
+function load(key: string, size: number): string {
+  const [fluent, style = 'regular'] = key.split(':');
+  const order = size <= 17 ? [16, 20, 24] : size <= 22 ? [20, 24, 16] : [24, 20, 16];
+  for (const s of order) {
+    const f = join(dir, `${fluent}_${s}_${style}.svg`);
+    if (existsSync(f)) {
+      const svg = readFileSync(f, 'utf8');
+      return JSON.stringify({ vb: svg.match(/viewBox="([^"]+)"/)![1], inner: svg.replace(/^<svg[^>]*>|<\/svg>\s*$/g, '') });
+    }
+  }
+  throw new Error(`Fluent icon not found: ${fluent}`);
+}
+
+interface Props { name: keyof typeof icons; class?: string; size?: number; weight?: number; [attr: string]: unknown }
+const { name, class: cls, size = 20, weight = 0.3, ...rest } = Astro.props;
+const { vb, inner } = JSON.parse(load(icons[name], size));
+---
+<svg class:list={['icon', cls]} width={size} height={size} viewBox={vb} fill="currentColor" stroke="currentColor" stroke-width={weight} stroke-linejoin="round" aria-hidden="true" set:html={inner} {...rest} />
