@@ -29,3 +29,5 @@ not covered by it and remain all rights reserved, (c) 2026 Rahul Sudhakaran:
 - public/about-hero.jpg (About background)
 - public/favicon.svg and public/apple-touch-icon.png (Tessera logo), and the
   logo artwork embedded in src/pages/index.astro
+- docs/screenshots/ (screenshots of the app; the photo shown in them is by
+  Resource Database on Unsplash, used under the Unsplash License)

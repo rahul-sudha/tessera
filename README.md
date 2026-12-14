@@ -1,12 +1,22 @@
 # Tessera
 
-Version 1.0.0. Live at https://rahul-sudha.github.io/tessera/. See [CHANGELOG.md](CHANGELOG.md).
+**Print big pictures on a small printer.** Tessera splits one image into page-sized tiles that you print at home and tape together into one large print. For example, an A3 poster from A4 sheets on a printer that can't print borderless.
 
-Split one image across several smaller sheets, print them at actual size, and assemble a big print. For example, an A3 poster from A4 sheets on a printer that can't print borderless.
+**[Open Tessera →](https://rahul-sudha.github.io/tessera/)**
 
-Everything runs in the browser. Images never leave your machine.
+![Tessera with a 400 × 500 mm print split across four A4 sheets](docs/screenshots/app-light.webp)
+
+| Dark mode | About | How it works |
+|---|---|---|
+| ![Tessera in dark mode](docs/screenshots/app-dark.webp) | ![The About window](docs/screenshots/about.webp) | ![The How it works window](docs/screenshots/how-it-works.webp) |
+
+<sub>Screenshots show a photo by [Resource Database](https://unsplash.com/@resourcedatabase) on [Unsplash](https://unsplash.com/photos/white-bench-on-stone-steps-ee6koCGO6Wg).</sub>
+
+Everything runs in the browser. Images never leave your machine: no uploads, no account, no ads.
 
 A tessera is one small piece of a mosaic. Each sheet you print is one.
+
+See [CHANGELOG.md](CHANGELOG.md) for what's new.
 
 ## Run it
 
@@ -90,6 +100,7 @@ The images and logo are **not** covered by the MIT License and remain all rights
 - `public/sample.jpg`: magnolia photo by Rahul Sudhakaran.
 - `public/about-hero.jpg`: background designed by Rahul Sudhakaran.
 - The Tessera logo (`public/favicon.svg`, `public/apple-touch-icon.png` and the logo in `src/pages/index.astro`).
+- The screenshots in `docs/screenshots/`. The photo shown in them is by Resource Database, used under the [Unsplash License](https://unsplash.com/license).
 
 If you fork Tessera, please replace these with your own.
 

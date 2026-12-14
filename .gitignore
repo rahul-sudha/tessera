@@ -6,3 +6,6 @@ dist/
 # Source images kept locally; the app uses the resized copy in public/
 abstract-3d-design-elements-arrangement.jpg
 Default_image_*.jpg
+
+# Full-size screenshots kept locally; the README uses the compressed copies in docs/screenshots/
+screenshots-raw/
