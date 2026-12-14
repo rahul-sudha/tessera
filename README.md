@@ -12,6 +12,12 @@
 
 <sub>Screenshots show a photo by [Resource Database](https://unsplash.com/@resourcedatabase) on [Unsplash](https://unsplash.com/photos/white-bench-on-stone-steps-ee6koCGO6Wg).</sub>
 
+## Why I built this
+
+You can do this in Photoshop: set up a document at poster size, draw a slice for each sheet, allow for the edge your printer can't print, export the slices and print them one by one. It works, but it's slow. Photoshop takes a while to open, the slice maths is fiddly, and you redo it all whenever the size or the paper changes.
+
+Tessera does it in one step. Open the page, drop in an image, and it's already split into sheets that allow for your printer. Export one PDF and print.
+
 Everything runs in the browser. Images never leave your machine: no uploads, no account, no ads.
 
 A tessera is one small piece of a mosaic. Each sheet you print is one.
